@@ -2,46 +2,77 @@
 import { useEffect, useState } from 'react';
 import { animate, type Variants } from 'framer-motion';
 
-/** Entrada suave de baixo para cima (leve, para não pesar no mobile). */
-export const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
-};
+/**
+ * No celular, o que mais pesa NÃO é o blur (já desligado no mobile), e sim o
+ * excesso de animação: cada tela monta dezenas de cards com entrada em cascata
+ * + contadores animados (re-render a cada frame) + animação dos gráficos. Numa
+ * CPU/GPU de celular isso engasga.
+ *
+ * Detectamos "aparelho mais simples" por largura de tela (<=768px) ou pela
+ * preferência do sistema por menos movimento. Nesse caso, entregamos variantes
+ * INSTANTÂNEAS: o conteúdo aparece de imediato, sem loop de animação por frame.
+ * No desktop (onde o teste mostrou 60fps tranquilo) nada muda.
+ */
+export const animacoesReduzidas =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  (window.matchMedia('(max-width: 768px)').matches ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-/** Container que revela os filhos em cascata (stagger curto). */
-export const stagger: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.035, delayChildren: 0.02 } },
-};
+/** Entrada suave de baixo para cima (desktop); instantânea no mobile. */
+export const fadeUp: Variants = animacoesReduzidas
+  ? { hidden: { opacity: 1 }, show: { opacity: 1, transition: { duration: 0 } } }
+  : {
+      hidden: { opacity: 0, y: 10 },
+      show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+    };
+
+/** Container que revela os filhos em cascata (desktop); sem cascata no mobile. */
+export const stagger: Variants = animacoesReduzidas
+  ? { hidden: {}, show: { transition: { staggerChildren: 0, delayChildren: 0 } } }
+  : { hidden: {}, show: { transition: { staggerChildren: 0.035, delayChildren: 0.02 } } };
 
 /**
- * Transição de página leve: cascata curta e saída rápida, pra troca de tela
- * não engasgar (principalmente em celulares mais simples).
+ * Transição de página leve (desktop): cascata curta e saída rápida. No mobile,
+ * a troca de tela é instantânea — sem cascata nem deslocamento — para a
+ * navegação não engasgar em celulares mais simples.
  */
-export const pageTransition: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.26, ease: 'easeOut', staggerChildren: 0.035, delayChildren: 0.02 },
-  },
-  exit: { opacity: 0, transition: { duration: 0.12 } },
-};
+export const pageTransition: Variants = animacoesReduzidas
+  ? {
+      hidden: { opacity: 1 },
+      show: { opacity: 1, transition: { duration: 0, staggerChildren: 0, delayChildren: 0 } },
+      exit: { opacity: 1, transition: { duration: 0 } },
+    }
+  : {
+      hidden: { opacity: 0, y: 8 },
+      show: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.26, ease: 'easeOut', staggerChildren: 0.035, delayChildren: 0.02 },
+      },
+      exit: { opacity: 0, transition: { duration: 0.12 } },
+    };
 
-/** Pop de hover/tap para cards e botões. */
+/** Pop de hover/tap para cards e botões (sem efeito no toque do celular). */
 export const hoverPop = {
   whileHover: { y: -4, transition: { type: 'spring' as const, stiffness: 300, damping: 20 } },
   whileTap: { scale: 0.98 },
 };
 
 /**
- * Anima um número de 0 até `target`. Retorna o valor atual já formatado.
+ * Anima um número de 0 até `target` (desktop). No mobile mostra o valor final
+ * direto, evitando o re-render a cada frame (que, com vários contadores na
+ * mesma tela, é um dos maiores custos de travamento no celular).
  */
 export function useCountUp(target: number, opts?: { duration?: number; decimals?: number }) {
   const { duration = 1.1, decimals = 0 } = opts || {};
-  const [valor, setValor] = useState(0);
+  const [valor, setValor] = useState(animacoesReduzidas ? target : 0);
 
   useEffect(() => {
+    if (animacoesReduzidas) {
+      setValor(target);
+      return;
+    }
     const controls = animate(0, target, {
       duration,
       ease: [0.22, 1, 0.36, 1],
