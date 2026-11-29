@@ -23,13 +23,15 @@ html {
 body {
   margin: 0;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Papel quente com leve mancha verde em camadas, para dar profundidade. */
+  /* Papel quente com leve mancha verde em camadas, para dar profundidade.
+     Sem background-attachment: fixed — ele força repintar o gradiente inteiro a
+     cada frame de rolagem (caro no desktop e no mobile). O fundo rola junto; a
+     diferença visual é imperceptível porque o gradiente é bem suave. */
   background-color: #f5f4ed;
   background-image:
     radial-gradient(1100px 600px at 108% -8%, rgba(21, 117, 78, 0.10), transparent 60%),
     radial-gradient(880px 520px at -8% 4%, rgba(14, 59, 42, 0.07), transparent 55%),
     radial-gradient(700px 500px at 60% 120%, rgba(111, 174, 47, 0.06), transparent 60%);
-  background-attachment: fixed;
   color: #10231b;
 }
 
@@ -60,22 +62,20 @@ h1, h2, h3 {
 ::-webkit-scrollbar-thumb { background: #d4cfc1; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: #bcb6a6; background-clip: content-box; }
 
-/* Performance no mobile: os efeitos mais caros pra GPU de celular são o blur de
-   fundo (backdrop-filter) e o fundo fixo (background-attachment: fixed, que
-   repinta a cada rolagem). Desligamos os dois no mobile — o visual quase não
-   muda, mas a navegação deixa de engasgar. */
-@media (max-width: 768px) {
-  body {
-    background-attachment: scroll;
-  }
-  .backdrop-blur,
-  .backdrop-blur-sm,
-  .backdrop-blur-md,
-  .backdrop-blur-lg,
-  .backdrop-blur-xl {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
+/* Performance (desktop E mobile): o efeito mais caro pra GPU é o blur de fundo
+   (backdrop-filter). Ele re-amostra e borra os pixels atrás do elemento a cada
+   frame — e aqui o blur está em dezenas de superfícies ao mesmo tempo (todos os
+   Cards, a sidebar e o header fixo que repinta em cada rolagem). Como essas
+   superfícies já são quase opacas (bg-white/90, bg-sand/80...), o blur mal
+   aparece, mas custa caro. Desligamos em todos os tamanhos de tela: o visual
+   fica praticamente igual e a rolagem/navegação para de engasgar. */
+.backdrop-blur,
+.backdrop-blur-sm,
+.backdrop-blur-md,
+.backdrop-blur-lg,
+.backdrop-blur-xl {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Respeita quem prefere menos movimento */
