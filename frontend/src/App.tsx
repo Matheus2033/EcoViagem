@@ -1,6 +1,8 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { api } from './api';
+import type { RegistroAcao, Resgate, Viagem } from './types';
 import { AuthProvider, useAuth } from './context/auth';
 import Login from './pages/Login';
 import { Logo } from './components/Logo';
@@ -84,33 +86,93 @@ function UserFooter() {
   );
 }
 
-/** Uma notificação do app. */
+/** Uma notificação do app, montada a partir de um evento real do usuário. */
 interface Notif {
-  id: number;
+  id: string;
   icon: IconName;
   titulo: string;
   texto: string;
-  tempo: string;
-  lida: boolean;
+  ts: number; // momento do evento (ms)
+}
+
+const STATUS_VIAGEM: Record<string, string> = {
+  RESERVADA: 'reservada', CONFIRMADA: 'confirmada', CONCLUIDA: 'concluída', CANCELADA: 'cancelada',
+};
+
+/** Tempo relativo em português (passado ou futuro) a partir de um timestamp. */
+function tempoRelativo(ts: number): string {
+  const diff = ts - Date.now();
+  const futuro = diff > 0;
+  const min = Math.floor(Math.abs(diff) / 60000);
+  if (min < 1) return 'agora há pouco';
+  if (min < 60) return futuro ? `em ${min} min` : `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return futuro ? `em ${h} h` : `há ${h} h`;
+  const d = Math.floor(h / 24);
+  if (futuro) return d === 1 ? 'amanhã' : (d < 30 ? `em ${d} dias` : new Date(ts).toLocaleDateString('pt-BR'));
+  if (d === 1) return 'ontem';
+  if (d < 30) return `há ${d} dias`;
+  return new Date(ts).toLocaleDateString('pt-BR');
 }
 
 /**
- * Menu de notificações do sino da topbar. Abre um painel ao clicar, com a lista
- * de avisos do app, "marcar todas como lidas" e o indicador (pontinho) que some
- * quando não há não-lidas. Fecha ao clicar fora ou com Esc.
+ * Menu de notificações do sino da topbar. As notificações são REAIS: montadas a
+ * partir dos dados do próprio usuário (EcoTokens ganhos, recompensas resgatadas e
+ * viagens), buscados ao abrir o menu para manter tudo atualizado. O indicador de
+ * não-lidas usa um marcador de "lidas até" guardado no navegador.
  */
 function NotificacoesMenu() {
   const { usuario } = useAuth();
-  const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
   const [aberto, setAberto] = useState(false);
-  const [itens, setItens] = useState<Notif[]>(() => [
-    { id: 1, icon: 'coin', titulo: 'EcoTokens creditados', texto: 'Você ganhou 50 EcoTokens por registrar uma prática sustentável.', tempo: 'agora há pouco', lida: false },
-    { id: 2, icon: 'map-pin', titulo: 'Novo destino no ranking', texto: 'Fernando de Noronha entrou com índice de sustentabilidade 100/100.', tempo: 'há 2 h', lida: false },
-    { id: 3, icon: 'leaf', titulo: 'Meta de impacto', texto: `Parabéns, ${primeiroNome || 'viajante'}! Você já evitou 96 kg de CO₂ — equivale a plantar 4 árvores.`, tempo: 'ontem', lida: false },
-    { id: 4, icon: 'send', titulo: 'Lembrete de viagem', texto: 'Sua viagem para a Chapada Diamantina começa em 5 dias.', tempo: 'há 3 dias', lida: true },
-  ]);
+  const [itens, setItens] = useState<Notif[]>([]);
+  const [carregando, setCarregando] = useState(false);
+  const [lidos, setLidos] = useState<Set<string>>(() => {
+    try { return new Set<string>(JSON.parse(localStorage.getItem('ecoviagem_notif_lidos') || '[]')); }
+    catch { return new Set<string>(); }
+  });
   const ref = useRef<HTMLDivElement>(null);
-  const naoLidas = itens.filter((n) => !n.lida).length;
+
+  // Monta as notificações a partir dos dados reais do usuário.
+  const carregar = useCallback(async () => {
+    if (!usuario) { setItens([]); return; }
+    setCarregando(true);
+    try {
+      const [carteira, viagens] = await Promise.all([
+        api.ecoCarteira(usuario.id_usuario).catch(() => null),
+        api.viagensDoUsuario(usuario.id_usuario).catch(() => [] as Viagem[]),
+      ]);
+      const lista: Notif[] = [];
+      const ms = (s?: string | null) => { const t = s ? Date.parse(s) : NaN; return isNaN(t) ? Date.now() : t; };
+
+      (carteira?.registros ?? []).forEach((r: RegistroAcao) => lista.push({
+        id: `reg-${r.id_registro}`, icon: 'coin',
+        titulo: `+${r.tokens_ganhos} EcoTokens`,
+        texto: `Você registrou "${r.acao}" e ganhou ${r.tokens_ganhos} EcoTokens.`,
+        ts: ms(r.data_registro),
+      }));
+      (carteira?.resgates ?? []).forEach((r: Resgate) => lista.push({
+        id: `res-${r.id_resgate}`, icon: 'check',
+        titulo: `Voucher gerado: ${r.recompensa}`,
+        texto: `Código ${r.codigo_voucher} · ${r.tokens_gastos} EcoTokens usados.`,
+        ts: ms(r.data_resgate),
+      }));
+      viagens.forEach((v: Viagem) => lista.push({
+        id: `via-${v.id_viagem}`, icon: 'send',
+        titulo: `Viagem para ${v.destino}`,
+        texto: `${v.destino}/${v.estado} · ${STATUS_VIAGEM[v.status] ?? v.status.toLowerCase()}.`,
+        ts: ms(v.data_inicio),
+      }));
+
+      lista.sort((a, b) => b.ts - a.ts);
+      setItens(lista.slice(0, 12));
+    } finally {
+      setCarregando(false);
+    }
+  }, [usuario]);
+
+  // Carrega ao montar e sempre que o menu é aberto (mantém atualizado).
+  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { if (aberto) carregar(); }, [aberto, carregar]);
 
   // Fecha ao clicar fora do menu ou ao apertar Esc.
   useEffect(() => {
@@ -127,7 +189,13 @@ function NotificacoesMenu() {
     };
   }, [aberto]);
 
-  const marcarTodas = () => setItens((xs) => xs.map((n) => ({ ...n, lida: true })));
+  const naoLidas = itens.filter((n) => !lidos.has(n.id)).length;
+  const marcarTodas = () => {
+    const novo = new Set(lidos);
+    itens.forEach((n) => novo.add(n.id));
+    setLidos(novo);
+    try { localStorage.setItem('ecoviagem_notif_lidos', JSON.stringify([...novo])); } catch { /* ignore */ }
+  };
 
   return (
     <div className="relative" ref={ref}>
@@ -166,26 +234,31 @@ function NotificacoesMenu() {
 
             <div className="max-h-[22rem] overflow-y-auto">
               {itens.length === 0 ? (
-                <p className="px-4 py-10 text-center text-sm text-pine/50">Nenhuma notificação por aqui.</p>
+                <p className="px-4 py-10 text-center text-sm text-pine/50">
+                  {carregando ? 'Carregando…' : 'Nenhuma notificação por aqui ainda. Registre práticas e planeje viagens para começar.'}
+                </p>
               ) : (
-                itens.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`flex gap-3 px-4 py-3 border-b border-ink/[0.04] last:border-0 ${n.lida ? '' : 'bg-leaf/[0.04]'}`}
-                  >
-                    <div className="w-9 h-9 rounded-xl bg-leaf/12 text-forest flex items-center justify-center shrink-0">
-                      <Icon name={n.icon} size={17} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-ink truncate">{n.titulo}</p>
-                        {!n.lida && <span className="w-1.5 h-1.5 rounded-full bg-clay shrink-0" />}
+                itens.map((n) => {
+                  const lida = lidos.has(n.id);
+                  return (
+                    <div
+                      key={n.id}
+                      className={`flex gap-3 px-4 py-3 border-b border-ink/[0.04] last:border-0 ${lida ? '' : 'bg-leaf/[0.04]'}`}
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-leaf/12 text-forest flex items-center justify-center shrink-0">
+                        <Icon name={n.icon} size={17} />
                       </div>
-                      <p className="text-xs text-pine/60 mt-0.5 leading-snug">{n.texto}</p>
-                      <p className="text-[11px] text-pine/40 mt-1">{n.tempo}</p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-ink truncate">{n.titulo}</p>
+                          {!lida && <span className="w-1.5 h-1.5 rounded-full bg-clay shrink-0" />}
+                        </div>
+                        <p className="text-xs text-pine/60 mt-0.5 leading-snug">{n.texto}</p>
+                        <p className="text-[11px] text-pine/40 mt-1">{tempoRelativo(n.ts)}</p>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </motion.div>

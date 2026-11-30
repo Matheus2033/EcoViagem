@@ -160,7 +160,7 @@ export default function Rotas() {
           {hasMaps() ? (
             <div ref={mapDiv} className="w-full h-72 rounded-xl bg-gray-100 overflow-hidden" />
           ) : (
-            <MapaPlaceholder origem={origem} destino={destino} />
+            <MapaPlaceholder origem={origem} destino={destino} distancia={distancia} fonte={fonte} />
           )}
           {avisoMapa && <p className="text-xs text-amber-600 mt-2">{avisoMapa}</p>}
           {calc && <p className="text-xs text-gray-400 mt-2 animate-pulse">Calculando rota…</p>}
@@ -187,8 +187,8 @@ export default function Rotas() {
           {origem && destino && (
             <a href={linkGoogleMaps({ lat: origem.lat, lng: origem.lng }, { lat: destino.lat, lng: destino.lng }, hasMaps() ? modoMapa : 'TRANSIT')}
               target="_blank" rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 hover:text-emerald-800">
-              🗺️ Abrir esta rota no Google Maps ↗
+              className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+              🗺️ Ver esta rota no Google Maps <span aria-hidden>↗</span>
             </a>
           )}
         </Card>
@@ -316,18 +316,42 @@ function PlaceCombo({
   );
 }
 
-function MapaPlaceholder({ origem, destino }: { origem: Place | null; destino: Place | null }) {
+function MapaPlaceholder({
+  origem, destino, distancia, fonte,
+}: {
+  origem: Place | null; destino: Place | null; distancia: number | null; fonte: 'google' | 'osrm' | 'reta';
+}) {
   return (
-    <div className="w-full h-72 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 flex flex-col items-center justify-center text-center p-6">
-      <div className="flex items-center gap-3 text-3xl mb-3">
-        <span>📍</span>
-        <span className="text-emerald-300 tracking-widest text-lg">• • • •</span>
-        <span>🏁</span>
+    <div className="w-full rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-5">
+      {/* Prévia do trajeto, alinhada: origem acima, destino abaixo, ligados por uma linha. */}
+      <div className="flex items-stretch gap-3">
+        <div className="flex flex-col items-center pt-0.5">
+          <span className="text-xl leading-none">📍</span>
+          <span className="flex-1 w-px my-1 bg-gradient-to-b from-emerald-400 to-teal-400" style={{ minHeight: 28 }} />
+          <span className="text-xl leading-none">🏁</span>
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+          <div className="min-w-0">
+            <p className="text-[11px] uppercase tracking-wide text-emerald-700/70 font-semibold">Saindo de</p>
+            <p className="text-sm font-semibold text-gray-800 truncate">{origem?.nome ?? '—'}</p>
+          </div>
+          <div className="min-w-0 mt-3">
+            <p className="text-[11px] uppercase tracking-wide text-emerald-700/70 font-semibold">Indo para</p>
+            <p className="text-sm font-semibold text-gray-800 truncate">{destino?.nome ?? '—'}</p>
+          </div>
+        </div>
+        {distancia != null && (
+          <div className="shrink-0 text-right self-center">
+            <p className="font-display text-xl font-bold text-emerald-700 tabular-nums">
+              {distancia.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
+            </p>
+            <p className="text-[11px] text-gray-500">km {fonte === 'reta' ? '(aprox.)' : 'por estrada'}</p>
+          </div>
+        )}
       </div>
-      <p className="text-base font-semibold text-gray-800">
-        {origem?.nome ?? '—'} <span className="text-emerald-600">→</span> {destino?.nome ?? '—'}
+      <p className="text-xs text-gray-500 mt-4 flex items-center gap-1.5">
+        <span>🗺️</span> Prévia do trajeto — abra no Google Maps abaixo para ver o mapa completo, ruas e pontos de referência.
       </p>
-      <p className="text-xs text-gray-400 mt-2">Trajeto da sua viagem</p>
     </div>
   );
 }
