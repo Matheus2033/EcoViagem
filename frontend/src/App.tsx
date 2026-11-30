@@ -110,7 +110,7 @@ function Shell() {
   return (
     <div className="min-h-screen">
       {/* Sidebar fixa (desktop) */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white/70 backdrop-blur-xl border-r border-ink/[0.06] px-4 py-5 z-40">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col bg-white/95 border-r border-ink/[0.06] px-4 py-5 z-40">
         <div className="px-1.5 mb-6">
           <Logo size={34} variant="dark" animated={false} />
         </div>
@@ -150,7 +150,7 @@ function Shell() {
       {/* Coluna de conteúdo */}
       <div className="lg:pl-60">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-sand/80 backdrop-blur-xl border-b border-ink/[0.06]">
+        <header className="sticky top-0 z-30 bg-sand/95 border-b border-ink/[0.06]">
           <div className="h-16 flex items-center gap-3 px-4 md:px-8">
             <button
               onClick={() => setAberto(true)}

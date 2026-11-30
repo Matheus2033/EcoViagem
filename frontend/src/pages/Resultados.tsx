@@ -5,7 +5,7 @@ import {
 import { api } from '../api';
 import { Card, PageTitle, Loader, ErroBox, Page } from '../components';
 import { Icon, type IconName } from '../components/icons';
-import { useCountUp } from '../lib/motion';
+import { useCountUp, animacoesReduzidas } from '../lib/motion';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/auth';
 
@@ -63,7 +63,7 @@ export default function Resultados() {
               <XAxis type="number" domain={[0, 100]} fontSize={12} stroke="#8a978d" />
               <YAxis type="category" dataKey="destino" width={120} fontSize={11} stroke="#8a978d" />
               <Tooltip cursor={{ fill: 'rgba(21,117,78,0.06)' }} contentStyle={tooltipStyle} formatter={(v) => [`${v}/100`, 'Índice']} />
-              <Bar dataKey="indice_sustentabilidade" radius={[0, 6, 6, 0]} animationDuration={900}>
+              <Bar dataKey="indice_sustentabilidade" radius={[0, 6, 6, 0]} animationDuration={900} isAnimationActive={!animacoesReduzidas}>
                 {ranking.map((r, i) => <Cell key={i} fill={barColor(Number(r.indice_sustentabilidade))} />)}
               </Bar>
             </BarChart>
@@ -79,7 +79,7 @@ export default function Resultados() {
               <XAxis dataKey="transporte" fontSize={11} stroke="#8a978d" />
               <YAxis fontSize={12} stroke="#8a978d" />
               <Tooltip cursor={{ fill: 'rgba(14,59,42,0.05)' }} contentStyle={tooltipStyle} formatter={(v) => [`${Number(v).toLocaleString('pt-BR')} kg`, 'CO₂']} />
-              <Bar dataKey="emissao_total_kg" fill="#15754E" radius={[6, 6, 0, 0]} animationDuration={900} />
+              <Bar dataKey="emissao_total_kg" fill="#15754E" radius={[6, 6, 0, 0]} animationDuration={900} isAnimationActive={!animacoesReduzidas} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
@@ -99,7 +99,7 @@ export default function Resultados() {
                   <motion.div
                     className="h-3 rounded-full"
                     style={{ backgroundColor: cor }}
-                    initial={{ width: 0 }}
+                    initial={animacoesReduzidas ? false : { width: 0 }}
                     animate={{ width: `${Math.min(pct, 100)}%` }}
                     transition={{ duration: 0.9, delay: 0.1 + idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
                   />

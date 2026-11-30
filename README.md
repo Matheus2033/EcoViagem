@@ -80,8 +80,12 @@ ecoviagem/
 
 ## ▶️ Como executar
 
-> 🌐 **Colocar online:** stack completa em uma VPS Oracle → [`DEPLOY.md`](DEPLOY.md);
-> frontend na Vercel (backend à parte) → [`VERCEL.md`](VERCEL.md).
+> 🌐 **A aplicação já está implantada e funcionando** (banco + API + site). O
+> repositório pode ser analisado diretamente aqui no GitHub — não é necessário
+> clonar para avaliar o código. As instruções abaixo são para quem quiser rodar a
+> stack completa em outra máquina.
+>
+> Para colocar online do zero numa VPS Oracle (Docker), veja [`DEPLOY.md`](DEPLOY.md).
 
 ### Opção A — Tudo em um comando (só precisa de Docker) ⭐
 

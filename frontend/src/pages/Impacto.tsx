@@ -6,7 +6,7 @@ import {
 import { api } from '../api';
 import type { Ecossistema, Risco } from '../types';
 import { Card, PageTitle, Loader, ErroBox, Page } from '../components';
-import { fadeUp, stagger } from '../lib/motion';
+import { fadeUp, stagger, animacoesReduzidas } from '../lib/motion';
 import { useAsync } from '../hooks/useAsync';
 
 const TEMAS: Record<string, string> = {
@@ -142,7 +142,7 @@ function Previsoes() {
                   <ReferenceLine y={25} stroke="#dc2626" strokeDasharray="5 4" label={{ value: 'colapso', fontSize: 11, fill: '#dc2626', position: 'insideTopRight' }} />
                   {visiveis.map((e, i) => (
                     <Line key={e.id_ecossistema} type="monotone" dataKey={e.nome} stroke={CORES_LINHA[i % CORES_LINHA.length]}
-                      strokeWidth={2.5} dot={false} animationDuration={700} />
+                      strokeWidth={2.5} dot={false} animationDuration={700} isAnimationActive={!animacoesReduzidas} />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
