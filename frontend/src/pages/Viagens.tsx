@@ -7,6 +7,7 @@ import { PageTitle, Loader, ErroBox, StatusBadge, Page } from '../components';
 import { Icon } from '../components/icons';
 import { fadeUp, stagger } from '../lib/motion';
 import { buscarSugestoesOSM, rotaRodoviariaKm, haversineKm } from '../lib/maps';
+import { hoteisDoDestino } from '../lib/hoteis';
 
 interface TrechoForm { id_tipo_transporte: number; origem: string; destino: string; km: number; }
 
@@ -134,7 +135,31 @@ function NovaViagem({ destinos, tipos, onCriada, onFechar }: { destinos: Destino
   const [enviando, setEnviando] = useState(false);
   const [calcKm, setCalcKm] = useState<number | null>(null); // índice do trecho em cálculo
 
+  // Hospedagem + desconto com EcoTokens
+  const [nomeHotel, setNomeHotel] = useState<string | null>(null);
+  const [saldoTokens, setSaldoTokens] = useState(0);
+  const [tokensUsar, setTokensUsar] = useState(0);
+
+  // Saldo de EcoTokens do usuário, para oferecer desconto na hospedagem.
+  useEffect(() => {
+    if (!usuario) return;
+    api.ecoCarteira(usuario.id_usuario)
+      .then((c) => setSaldoTokens(Math.max(0, Math.floor(Number(c.saldo.saldo) || 0))))
+      .catch(() => setSaldoTokens(0));
+  }, [usuario]);
+
   const fator = (id: number) => Number(tipos.find((t) => t.id_tipo_transporte === id)?.fator_emissao_co2_km ?? 0);
+
+  // Derivados da hospedagem escolhida.
+  const destinoSel = destinos.find((d) => String(d.id_destino) === form.id_destino);
+  const hoteis = destinoSel ? hoteisDoDestino(destinoSel.nome) : [];
+  const hotelSel = hoteis.find((h) => h.nome === nomeHotel) || null;
+  const noites = calcularNoites(form.data_inicio, form.data_fim);
+  const subtotalHosp = hotelSel ? hotelSel.precoDiaria * noites : 0;
+  // Desconto: 1 EcoToken = R$ 1, limitado ao saldo e a 50% da hospedagem.
+  const maxDesconto = Math.min(saldoTokens, Math.floor(subtotalHosp * 0.5));
+  const tokensAplicados = Math.min(Math.max(0, tokensUsar), maxDesconto);
+  const totalHosp = subtotalHosp - tokensAplicados;
 
   // Calcula a distância REAL do trecho (OpenStreetMap + OSRM) a partir dos textos
   // de origem/destino — grátis, sem precisar de chave do Google Maps.
@@ -210,7 +235,7 @@ function NovaViagem({ destinos, tipos, onCriada, onFechar }: { destinos: Destino
               const sel = String(d.id_destino) === form.id_destino;
               return (
                 <button type="button" key={d.id_destino}
-                  onClick={() => setForm({ ...form, id_destino: String(d.id_destino) })}
+                  onClick={() => { setForm({ ...form, id_destino: String(d.id_destino) }); setNomeHotel(null); setTokensUsar(0); }}
                   className={`text-left rounded-xl border p-3 transition ${sel ? 'border-forest bg-leaf/[0.08] ring-1 ring-forest' : 'border-ink/[0.08] hover:border-leaf/50 hover:bg-leaf/[0.04]'}`}
                 >
                   <div className="text-sm font-semibold text-ink flex items-center gap-1.5">
@@ -243,6 +268,108 @@ function NovaViagem({ destinos, tipos, onCriada, onFechar }: { destinos: Destino
             <input type="number" min={1} value={form.num_pessoas} onChange={(e) => setForm({ ...form, num_pessoas: Number(e.target.value) })}
               className="mt-1 w-full border border-gray-300 rounded-lg px-2 py-2" />
           </label>
+        </div>
+
+        {/* Hospedagem + desconto com EcoTokens */}
+        <div>
+          <span className="text-sm text-gray-600 flex items-center gap-1.5">
+            <Icon name="bed" size={16} className="text-forest" /> Hospedagem <span className="text-pine/40 font-normal">(opcional)</span>
+          </span>
+
+          {!destinoSel ? (
+            <p className="text-xs text-gray-400 mt-2">Escolha um destino acima para ver os hotéis.</p>
+          ) : hoteis.length === 0 ? (
+            <p className="text-xs text-gray-400 mt-2">Sem hotéis de exemplo para este destino — reserve direto com as pousadas locais.</p>
+          ) : (
+            <div className="mt-2 space-y-2">
+              {hoteis.map((h) => {
+                const sel = h.nome === nomeHotel;
+                return (
+                  <button
+                    type="button"
+                    key={h.nome}
+                    onClick={() => { setNomeHotel(sel ? null : h.nome); setTokensUsar(0); }}
+                    className={`w-full text-left rounded-xl border p-3 transition flex items-center justify-between gap-3 ${sel ? 'border-forest bg-leaf/[0.08] ring-1 ring-forest' : 'border-ink/[0.08] hover:border-leaf/50 hover:bg-leaf/[0.04]'}`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-ink flex items-center gap-1.5">
+                        <Icon name={sel ? 'check' : 'bed'} size={14} className={sel ? 'text-forest' : 'text-pine/40'} />
+                        <span className="truncate">{h.nome}</span>
+                      </div>
+                      <div className="text-xs text-pine/50 flex flex-wrap gap-x-2 gap-y-0.5 items-center mt-0.5">
+                        <span>{h.tipo}</span>
+                        {h.eco && <span className="text-forest inline-flex items-center gap-1"><Icon name="leaf" size={11} /> {h.eco}</span>}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-forest font-semibold font-display text-sm">R$ {h.precoDiaria.toLocaleString('pt-BR')}</span>
+                      <div className="text-[11px] text-pine/40">/ diária</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {hotelSel && (
+            <div className="mt-3 bg-sand/70 rounded-xl p-4 border border-ink/[0.05] space-y-3">
+              {noites === 0 ? (
+                <p className="text-xs text-amber-700">Preencha as datas de início e fim para calcular o valor da hospedagem.</p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-ink/70">{hotelSel.nome} · {noites} diária(s)</span>
+                    <span className="text-ink/80 tabular-nums">R$ {subtotalHosp.toLocaleString('pt-BR')}</span>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-sm mb-1">
+                      <span className="text-ink/70 flex items-center gap-1.5"><Icon name="coin" size={15} className="text-forest" /> Usar EcoTokens no desconto</span>
+                      <span className="text-xs text-pine/50">saldo: {saldoTokens.toLocaleString('pt-BR')}</span>
+                    </div>
+                    {maxDesconto > 0 ? (
+                      <>
+                        <input
+                          type="range" min={0} max={maxDesconto} value={tokensAplicados}
+                          onChange={(e) => setTokensUsar(Number(e.target.value))}
+                          className="w-full accent-forest"
+                        />
+                        <div className="flex items-center justify-between text-xs text-pine/50">
+                          <span>{tokensAplicados} EcoToken(s) = R$ {tokensAplicados.toLocaleString('pt-BR')} de desconto</span>
+                          <button type="button" onClick={() => setTokensUsar(maxDesconto)} className="text-forest font-medium hover:underline">usar máx.</button>
+                        </div>
+                        <p className="text-[11px] text-pine/40 mt-1">1 EcoToken = R$ 1 de desconto (até 50% da hospedagem).</p>
+                      </>
+                    ) : (
+                      <p className="text-xs text-pine/50">
+                        {saldoTokens === 0
+                          ? 'Você ainda não tem EcoTokens — registre práticas sustentáveis para ganhar e usar como desconto.'
+                          : 'Sem desconto disponível para este valor.'}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="border-t border-ink/[0.08] pt-2 flex items-center justify-between">
+                    <span className="text-sm font-medium text-ink">Total da hospedagem</span>
+                    <div className="text-right">
+                      {tokensAplicados > 0 && <span className="text-xs text-pine/40 line-through mr-2">R$ {subtotalHosp.toLocaleString('pt-BR')}</span>}
+                      <span className="font-display font-bold text-forest tabular-nums">R$ {totalHosp.toLocaleString('pt-BR')}</span>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Aviso de pagamento */}
+              <div className="flex gap-2 bg-leaf/[0.06] border border-leaf/30 rounded-lg p-3">
+                <Icon name="coin" size={15} className="text-forest shrink-0 mt-0.5" />
+                <p className="text-xs text-ink/70 leading-snug">
+                  A reserva e o <strong>pagamento são feitos diretamente com o hotel</strong>, pelos canais
+                  oficiais dele. O EcoViagem ajuda a planejar e a aplicar o desconto em EcoTokens — os valores
+                  exibidos são exemplos de referência.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Calculadora de pegada */}
@@ -304,3 +431,10 @@ function NovaViagem({ destinos, tipos, onCriada, onFechar }: { destinos: Destino
 }
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+
+/** Número de diárias entre duas datas (ISO). 0 quando faltam datas ou são inválidas. */
+function calcularNoites(ini: string, fim: string): number {
+  if (!ini || !fim) return 0;
+  const dias = Math.round((new Date(fim).getTime() - new Date(ini).getTime()) / 86400000);
+  return dias > 0 ? dias : 0;
+}
