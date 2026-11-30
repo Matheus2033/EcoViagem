@@ -13,19 +13,18 @@ import { useAuth } from '../context/auth';
 export default function Resultados() {
   const { usuario } = useAuth();
   const { data, loading, erro } = useAsync(async () => {
-    const [ind, ranking, transporte, ocupacao, carteira] = await Promise.all([
+    const [ind, ranking, transporte, carteira] = await Promise.all([
       api.indicadores(),
       api.rankingSustentabilidade(),
       api.transporte(),
-      api.ocupacao(),
       usuario ? api.ecoCarteira(usuario.id_usuario).catch(() => null) : Promise.resolve(null),
     ]);
-    return { ind, ranking, transporte, ocupacao, carteira };
+    return { ind, ranking, transporte, carteira };
   }, [usuario?.id_usuario]);
 
   if (erro) return <Page><ErroBox msg={`Falha ao carregar: ${erro}. A API está rodando?`} /></Page>;
   if (loading || !data) return <Page><Loader linhas={4} /></Page>;
-  const { ind, ranking, transporte, ocupacao, carteira } = data;
+  const { ind, ranking, transporte, carteira } = data;
 
   const barColor = (v: number) => (v >= 70 ? '#15754E' : v >= 45 ? '#C8891E' : '#C2410C');
 
@@ -85,33 +84,6 @@ export default function Resultados() {
         </Card>
       </div>
 
-      {/* Ocupação */}
-      <Card className="p-5 mt-4">
-        <h3 className="font-display font-semibold text-ink mb-4">Ocupação atual vs. capacidade (controle de superlotação)</h3>
-        <div className="space-y-3">
-          {ocupacao.map((o, idx) => {
-            const pct = Number(o.percentual_ocupacao_hoje);
-            const cor = pct >= 80 ? '#C2410C' : pct >= 50 ? '#C8891E' : '#15754E';
-            return (
-              <div key={o.destino} className="flex items-center gap-3">
-                <span className="w-40 text-sm text-ink/80 truncate">{o.destino}</span>
-                <div className="flex-1 bg-ink/[0.06] rounded-full h-3 overflow-hidden">
-                  <motion.div
-                    className="h-3 rounded-full"
-                    style={{ backgroundColor: cor }}
-                    initial={animacoesReduzidas ? false : { width: 0 }}
-                    animate={{ width: `${Math.min(pct, 100)}%` }}
-                    transition={{ duration: 0.9, delay: 0.1 + idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </div>
-                <span className="w-28 text-right text-xs text-pine/50 tabular-nums">
-                  {o.ocupacao_hoje}/{o.capacidade_maxima_diaria} ({pct}%)
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
     </Page>
   );
 }
