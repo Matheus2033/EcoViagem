@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/auth';
@@ -80,6 +80,117 @@ function UserFooter() {
           <Icon name="logout" size={17} />
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Uma notificação do app. */
+interface Notif {
+  id: number;
+  icon: IconName;
+  titulo: string;
+  texto: string;
+  tempo: string;
+  lida: boolean;
+}
+
+/**
+ * Menu de notificações do sino da topbar. Abre um painel ao clicar, com a lista
+ * de avisos do app, "marcar todas como lidas" e o indicador (pontinho) que some
+ * quando não há não-lidas. Fecha ao clicar fora ou com Esc.
+ */
+function NotificacoesMenu() {
+  const { usuario } = useAuth();
+  const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
+  const [aberto, setAberto] = useState(false);
+  const [itens, setItens] = useState<Notif[]>(() => [
+    { id: 1, icon: 'coin', titulo: 'EcoTokens creditados', texto: 'Você ganhou 50 EcoTokens por registrar uma prática sustentável.', tempo: 'agora há pouco', lida: false },
+    { id: 2, icon: 'map-pin', titulo: 'Novo destino no ranking', texto: 'Fernando de Noronha entrou com índice de sustentabilidade 100/100.', tempo: 'há 2 h', lida: false },
+    { id: 3, icon: 'leaf', titulo: 'Meta de impacto', texto: `Parabéns, ${primeiroNome || 'viajante'}! Você já evitou 96 kg de CO₂ — equivale a plantar 4 árvores.`, tempo: 'ontem', lida: false },
+    { id: 4, icon: 'send', titulo: 'Lembrete de viagem', texto: 'Sua viagem para a Chapada Diamantina começa em 5 dias.', tempo: 'há 3 dias', lida: true },
+  ]);
+  const ref = useRef<HTMLDivElement>(null);
+  const naoLidas = itens.filter((n) => !n.lida).length;
+
+  // Fecha ao clicar fora do menu ou ao apertar Esc.
+  useEffect(() => {
+    if (!aberto) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [aberto]);
+
+  const marcarTodas = () => setItens((xs) => xs.map((n) => ({ ...n, lida: true })));
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        aria-label="Notificações"
+        aria-expanded={aberto}
+        onClick={() => setAberto((o) => !o)}
+        className="relative w-10 h-10 rounded-xl border border-ink/[0.07] bg-white/70 text-pine/60 hover:text-pine flex items-center justify-center transition-colors"
+      >
+        <Icon name="bell" size={18} />
+        {naoLidas > 0 && (
+          <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-clay ring-2 ring-sand" />
+        )}
+      </button>
+
+      <AnimatePresence>
+        {aberto && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.14, ease: 'easeOut' }}
+            role="menu"
+            className="absolute right-0 mt-2 w-[min(92vw,22rem)] origin-top-right rounded-2xl border border-ink/[0.08] bg-white shadow-xl z-50 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-ink/[0.06]">
+              <p className="font-display font-semibold text-ink text-sm">
+                Notificações {naoLidas > 0 && <span className="text-pine/50 font-normal">({naoLidas})</span>}
+              </p>
+              {naoLidas > 0 && (
+                <button onClick={marcarTodas} className="text-xs text-forest hover:text-pine font-medium transition-colors">
+                  Marcar todas como lidas
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-[22rem] overflow-y-auto">
+              {itens.length === 0 ? (
+                <p className="px-4 py-10 text-center text-sm text-pine/50">Nenhuma notificação por aqui.</p>
+              ) : (
+                itens.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`flex gap-3 px-4 py-3 border-b border-ink/[0.04] last:border-0 ${n.lida ? '' : 'bg-leaf/[0.04]'}`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-leaf/12 text-forest flex items-center justify-center shrink-0">
+                      <Icon name={n.icon} size={17} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-semibold text-ink truncate">{n.titulo}</p>
+                        {!n.lida && <span className="w-1.5 h-1.5 rounded-full bg-clay shrink-0" />}
+                      </div>
+                      <p className="text-xs text-pine/60 mt-0.5 leading-snug">{n.texto}</p>
+                      <p className="text-[11px] text-pine/40 mt-1">{n.tempo}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -167,11 +278,7 @@ function Shell() {
             <h1 className="hidden lg:block font-display text-lg font-bold text-ink">{pageAtual}</h1>
 
             <div className="ml-auto flex items-center gap-2">
-              <button aria-label="Notificações"
-                className="relative w-10 h-10 rounded-xl border border-ink/[0.07] bg-white/70 text-pine/60 hover:text-pine flex items-center justify-center transition-colors">
-                <Icon name="bell" size={18} />
-                <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-clay ring-2 ring-sand" />
-              </button>
+              <NotificacoesMenu />
               <div className="hidden sm:flex items-center gap-2.5 pl-1">
                 <span className="text-sm text-pine/70 font-medium">{usuario.nome.split(' ')[0]}</span>
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-forest to-pine text-sprout font-display font-bold flex items-center justify-center">
