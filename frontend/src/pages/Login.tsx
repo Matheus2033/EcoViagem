@@ -64,7 +64,7 @@ export default function Login() {
 
   function social(provedor: string) {
     limpar();
-    setInfo(`Login com ${provedor} requer configurar as credenciais OAuth do provedor (veja o README). A interface já está pronta.`);
+    setInfo(`Entrar com ${provedor} está em configuração. Por enquanto, entre com e-mail e senha — você receberá um código de verificação de 6 dígitos no seu e-mail.`);
   }
 
   return (
@@ -135,17 +135,19 @@ export default function Login() {
                 <Primario loading={loading} texto={modo === 'login' ? 'Entrar' : 'Criar conta'} />
               </form>
 
-              {/* Login social */}
+              {/* Login com Google (verificação por código no e-mail) */}
               <div className="flex items-center gap-3 my-5">
                 <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-xs text-gray-400">ou continue com</span>
+                <span className="text-xs text-gray-400">ou</span>
                 <div className="flex-1 h-px bg-gray-200" />
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Social onClick={() => social('Google')} rotulo="Google"><GoogleIcon /></Social>
-                <Social onClick={() => social('Apple')} rotulo="Apple"><AppleIcon /></Social>
-                <Social onClick={() => social('Microsoft')} rotulo="Microsoft"><MicrosoftIcon /></Social>
-              </div>
+              <motion.button
+                type="button" onClick={() => social('Google')} title="Entrar com Google"
+                whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}
+                className="w-full flex items-center justify-center gap-3 border border-gray-200 rounded-xl py-2.5 hover:bg-gray-50 hover:border-gray-300 transition text-sm font-medium text-ink/80"
+              >
+                <GoogleIcon /> Continuar com Google
+              </motion.button>
 
               {modo === 'login' && (
                 <p className="text-xs text-gray-400 text-center mt-5">Demo: joao@email.com / senha123</p>
@@ -273,19 +275,7 @@ function Voltar({ onClick }: { onClick: () => void }) {
   );
 }
 
-function Social({ children, rotulo, onClick }: { children: React.ReactNode; rotulo: string; onClick: () => void }) {
-  return (
-    <motion.button
-      type="button" onClick={onClick} title={`Entrar com ${rotulo}`}
-      whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}
-      className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-2.5 hover:bg-gray-50 hover:border-gray-300 transition"
-    >
-      {children}
-    </motion.button>
-  );
-}
-
-/* Ícones das marcas (SVG — compatíveis com navegadores antigos) */
+/* Ícone do Google (SVG — compatível com navegadores antigos) */
 function GoogleIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
@@ -293,23 +283,6 @@ function GoogleIcon() {
       <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.6-3.9-12.4-9.1H4.3v5.7C7.9 41.1 15.4 46 24 46z" />
       <path fill="#FBBC05" d="M11.6 28.1c-.5-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1v-5.7H4.3C2.8 17.1 2 20.4 2 24s.8 6.9 2.3 9.8l7.3-5.7z" />
       <path fill="#EA4335" d="M24 10.8c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.4 2 7.9 6.9 4.3 14.2l7.3 5.7c1.8-5.2 6.6-9.1 12.4-9.1z" />
-    </svg>
-  );
-}
-function AppleIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="#000">
-      <path d="M16.37 12.78c.03 2.9 2.55 3.86 2.58 3.87-.02.07-.4 1.38-1.33 2.73-.8 1.17-1.64 2.33-2.96 2.35-1.3.03-1.72-.77-3.2-.77-1.49 0-1.95.75-3.18.8-1.27.05-2.24-1.26-3.05-2.42-1.65-2.39-2.91-6.76-1.22-9.71.84-1.47 2.35-2.4 3.98-2.42 1.25-.03 2.43.84 3.2.84.76 0 2.2-1.04 3.7-.89.63.03 2.4.26 3.54 1.92-.09.06-2.11 1.23-2.09 3.67M13.99 4.3c.68-.82 1.14-1.97.01-3.14-.99.04-2.19.66-2.89 1.48-.63.72-1.18 1.89-1.03 3 .11.44 1.12.46 2.1-.34" />
-    </svg>
-  );
-}
-function MicrosoftIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-      <path fill="#F25022" d="M0 0h11.4v11.4H0z" />
-      <path fill="#7FBA00" d="M12.6 0H24v11.4H12.6z" />
-      <path fill="#00A4EF" d="M0 12.6h11.4V24H0z" />
-      <path fill="#FFB900" d="M12.6 12.6H24V24H12.6z" />
     </svg>
   );
 }
