@@ -1,5 +1,7 @@
 package com.ecoviagem.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class MailService {
+
+    private static final Logger log = LoggerFactory.getLogger(MailService.class);
 
     private final ObjectProvider<JavaMailSender> senderProvider;
 
@@ -43,6 +47,8 @@ public class MailService {
             sender.send(msg);
             return true;
         } catch (Exception e) {
+            // Aparece nos logs (ex.: Railway) — típico: SMTP bloqueado ou senha de app errada.
+            log.warn("Falha ao enviar e-mail (caindo no modo demonstração): {}", e.toString());
             return false;
         }
     }

@@ -28,14 +28,53 @@ export interface InicioReset {
   codigo_demo?: string;
 }
 
+// Tempo máximo de espera por resposta. Generoso o bastante para o servidor
+// "acordar" (cold start no Railway), mas a tela nunca fica carregando para sempre.
+const TIMEOUT_MS = 25000;
+
+/** fetch com tempo limite (AbortController funciona no Safari 12.1+ e Chrome 66+). */
+async function fetchComTimeout(url: string, options?: RequestInit): Promise<Response> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), TIMEOUT_MS) : null;
+  try {
+    return await fetch(url, { ...options, signal: ctrl?.signal });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function req<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const init: RequestInit = { headers: { 'Content-Type': 'application/json' }, ...options };
+  const metodo = (init.method || 'GET').toUpperCase();
+  let res: Response;
+  try {
+    res = await fetchComTimeout(BASE + path, init);
+  } catch {
+    // Rede instável (comum no celular / Wi-Fi de evento) ou servidor acordando:
+    // leituras (GET) são seguras para repetir uma vez. Envios (POST) não, para
+    // não registrar nada em dobro.
+    if (metodo === 'GET') {
+      try {
+        res = await fetchComTimeout(BASE + path, init);
+      } catch {
+        throw new Error('O servidor demorou para responder. Verifique a internet e tente de novo.');
+      }
+    } else {
+      throw new Error('O servidor demorou para responder. Verifique a internet e tente de novo.');
+    }
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as any).erro || `Erro ${res.status}`);
   return data as T;
+}
+
+/**
+ * "Acorda" a API assim que o site abre (enquanto a pessoa ainda está na tela de
+ * login). Se o Railway tiver suspendido o serviço por inatividade, o tempo de
+ * subida acontece aqui, e não no clique em "Entrar".
+ */
+export function acordarApi() {
+  fetchComTimeout(BASE + '/health').catch(() => { /* silencioso */ });
 }
 
 const query = (params?: Record<string, string>) =>

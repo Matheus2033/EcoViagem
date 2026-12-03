@@ -141,6 +141,37 @@ h1, h2, h3 {
   backdrop-filter: none !important;
 }
 
+/* Celular e tablet (principalmente iPhone/Safari): o que travava era a soma de
+   efeitos CONTÍNUOS — fundo em degradê animado de tela inteira (repinta tudo a
+   cada frame), bolhas enormes com filter: blur flutuando por cima e o anel
+   pulsando com blur. No Safari isso recalcula o desfoque a cada quadro e a tela
+   inteira fica lenta, inclusive para tocar e digitar. No toque desligamos só a
+   decoração; no desktop nada muda. */
+@media (hover: none), (max-width: 1023px) {
+  .animate-float,
+  .animate-float-slow,
+  .animate-gradient-pan,
+  .animate-pulse-ring,
+  .animate-wiggle,
+  .animate-spin-slow,
+  .animate-sway,
+  .animate-ride {
+    animation: none !important;
+  }
+  /* Bolhas decorativas desfocadas (sempre absolutas, atrás do conteúdo). */
+  .absolute[class*=' blur-'],
+  .absolute[class^='blur-'] {
+    display: none !important;
+  }
+  /* drop-shadow é um filter: no header sticky, repinta a cada rolagem. */
+  .drop-shadow,
+  .drop-shadow-sm,
+  .drop-shadow-md,
+  .drop-shadow-lg {
+    filter: none !important;
+  }
+}
+
 /* Respeita quem prefere menos movimento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
