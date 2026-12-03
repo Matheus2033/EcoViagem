@@ -60,6 +60,30 @@ export const hoverPop = {
 };
 
 /**
+ * true em telas de celular (< 640px). Acompanha a rotação do aparelho.
+ * Útil para ajustar gráficos (recharts), que não leem classes do Tailwind.
+ */
+export function useTelaEstreita(max = 639) {
+  const consulta = `(max-width: ${max}px)`;
+  const ler = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches;
+  const [estreita, setEstreita] = useState(ler);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(consulta);
+    const onChange = () => setEstreita(mq.matches);
+    onChange();
+    // Safari < 14 só tem addListener.
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, [consulta]);
+  return estreita;
+}
+
+/**
  * Anima um número de 0 até `target` (desktop). No mobile mostra o valor final
  * direto, evitando o re-render a cada frame (que, com vários contadores na
  * mesma tela, é um dos maiores custos de travamento no celular).

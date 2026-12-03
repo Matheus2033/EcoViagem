@@ -15,6 +15,11 @@
 
 html {
   scroll-behavior: smooth;
+  /* iOS: não aumenta o texto sozinho ao girar o celular para paisagem. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Remove o "flash" cinza/azul ao tocar em botões e links (Android/iOS). */
+  -webkit-tap-highlight-color: transparent;
   /* Scrollbar discreta no Firefox (que ignora ::-webkit-scrollbar) */
   scrollbar-width: thin;
   scrollbar-color: #d4cfc1 transparent;
@@ -33,6 +38,64 @@ body {
     radial-gradient(880px 520px at -8% 4%, rgba(14, 59, 42, 0.07), transparent 55%),
     radial-gradient(700px 500px at 60% 120%, rgba(111, 174, 47, 0.06), transparent 60%);
   color: #10231b;
+  /* Rede de segurança: nada empurra a página para os lados no celular.
+     "clip" (ao contrário de "hidden") não quebra o header sticky. */
+  overflow-x: hidden;
+  /* iPhone em paisagem: conteúdo fora do notch/ilha. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+@supports (overflow: clip) {
+  body { overflow-x: clip; }
+}
+
+/* iOS Safari: 100vh inclui a barra de endereço, cortando o fim da tela.
+   dvh acompanha a área realmente visível. */
+.min-h-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Itens de grid não podem ficar mais largos que a coluna (evita cartões
+   "estourando" a tela por causa de um texto ou input comprido). */
+.grid > * {
+  min-width: 0;
+}
+
+/* Toques mais responsivos: sem atraso de duplo-toque para zoom em botões. */
+a, button, input, select, textarea, label, summary, [role='button'] {
+  touch-action: manipulation;
+}
+
+/* iOS dá zoom automático ao focar campos com fonte < 16px. No celular,
+   os campos usam 16px para o layout não "pular" ao digitar. */
+@media (max-width: 767px) {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* iOS Safari: campos de data vazios ficam sem altura e ignoram width:100%.
+   Forçamos o visual de campo de texto comum. */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  min-height: 2.5rem;
+  background-color: #fff;
+}
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Respeita a área segura do iPhone (barra de gestos) em elementos fixos
+   no rodapé, como os avisos (toasts). */
+.safe-bottom {
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
 /* Títulos com a display (Space Grotesk) e tracking levemente fechado. */

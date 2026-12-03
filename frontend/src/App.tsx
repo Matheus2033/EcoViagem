@@ -272,7 +272,7 @@ function NotificacoesMenu() {
 function RouteFallback() {
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
-      <div className="skeleton h-9 w-72 rounded-lg" />
+      <div className="skeleton h-9 w-72 max-w-full rounded-lg" />
       <div className="skeleton h-40 w-full rounded-2xl" />
       <div className="skeleton h-40 w-full rounded-2xl" />
     </div>
@@ -286,6 +286,14 @@ function Shell() {
 
   // Fecha o drawer ao trocar de página ou ao entrar/sair.
   useEffect(() => { setAberto(false); }, [loc.pathname, usuario]);
+
+  // Com o menu aberto no celular, a página de trás não rola junto.
+  useEffect(() => {
+    if (!aberto) return;
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = anterior; };
+  }, [aberto]);
 
   if (!usuario) return <Login />;
 
@@ -315,7 +323,7 @@ function Shell() {
             <motion.aside
               initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="lg:hidden fixed inset-y-0 left-0 w-[264px] z-50 flex flex-col bg-sand/95 backdrop-blur-xl border-r border-ink/[0.08] px-4 py-5 shadow-2xl overflow-y-auto"
+              className="lg:hidden fixed inset-y-0 left-0 w-[264px] max-w-[85vw] z-50 flex flex-col bg-sand/95 backdrop-blur-xl border-r border-ink/[0.08] px-4 py-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] shadow-2xl overflow-y-auto overscroll-contain"
             >
               <div className="flex items-center justify-between mb-6 px-1.5">
                 <Logo size={32} variant="dark" animated={false} />
@@ -334,8 +342,8 @@ function Shell() {
       {/* Coluna de conteúdo */}
       <div className="lg:pl-60">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-sand/95 border-b border-ink/[0.06]">
-          <div className="h-16 flex items-center gap-3 px-4 md:px-8">
+        <header className="sticky top-0 z-30 bg-sand/95 border-b border-ink/[0.06] pt-[env(safe-area-inset-top)]">
+          <div className="h-14 sm:h-16 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 md:px-8">
             <button
               onClick={() => setAberto(true)}
               aria-label="Abrir menu"
@@ -363,7 +371,7 @@ function Shell() {
         </header>
 
         {/* Conteúdo */}
-        <main className="p-4 md:p-8 lg:p-10 w-full max-w-6xl mx-auto">
+        <main className="p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-8 lg:p-10 w-full max-w-6xl mx-auto">
           <Suspense fallback={<RouteFallback />}>
             <AnimatePresence mode="wait">
               <Routes location={loc} key={loc.pathname}>

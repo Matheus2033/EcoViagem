@@ -5,13 +5,14 @@ import {
 import { api } from '../api';
 import { Card, PageTitle, Loader, ErroBox, Page } from '../components';
 import { Icon, type IconName } from '../components/icons';
-import { useCountUp, animacoesReduzidas } from '../lib/motion';
+import { useCountUp, animacoesReduzidas, useTelaEstreita } from '../lib/motion';
 import { useAsync } from '../hooks/useAsync';
 import { useAuth } from '../context/auth';
 
 /** Resultados: indicadores de um ambiente mais econômico e saudável. */
 export default function Resultados() {
   const { usuario } = useAuth();
+  const estreito = useTelaEstreita();
   const { data, loading, erro } = useAsync(async () => {
     const [ind, ranking, transporte, carteira] = await Promise.all([
       api.indicadores(),
@@ -36,10 +37,10 @@ export default function Resultados() {
       />
 
       {carteira && (
-        <motion.div variants={fadeUpGrid} className="grid grid-cols-3 gap-3 mb-4">
+        <motion.div variants={fadeUpGrid} className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
           <Kpi icon="leaf" rotulo="Suas práticas sustentáveis" valor={Number(carteira.saldo.qtd_acoes)} />
           <Kpi icon="cloud" rotulo="CO₂ que você evitou" valor={Number(carteira.saldo.co2_evitado_kg)} decimais={1} sufixo=" kg" />
-          <Kpi icon="coin" rotulo="EcoTokens ganhos" valor={Number(carteira.saldo.tokens_ganhos)} />
+          <Kpi icon="coin" rotulo="EcoTokens ganhos" valor={Number(carteira.saldo.tokens_ganhos)} className="col-span-2 sm:col-span-1" />
         </motion.div>
       )}
 
@@ -49,7 +50,7 @@ export default function Resultados() {
         <Kpi icon="bed" rotulo="Hospedagens" valor={Number(ind.total_hospedagens)} />
         <Kpi icon="send" rotulo="Viagens" valor={Number(ind.total_viagens)} />
         <Kpi icon="leaf" rotulo="Índice médio" valor={Number(ind.indice_medio)} decimais={1} sufixo="/100" destaque />
-        <Kpi icon="cloud" rotulo="CO₂ total" valor={Number(ind.co2_total_kg)} sufixo=" kg" />
+        <Kpi icon="cloud" rotulo="CO₂ total" valor={Number(ind.co2_total_kg)} sufixo=" kg" className="col-span-2 lg:col-span-1" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
@@ -57,10 +58,10 @@ export default function Resultados() {
           <h3 className="font-display font-semibold text-ink mb-1">Ranking de destinos sustentáveis</h3>
           <p className="text-xs text-pine/50 mb-4">Índice de 0 a 100 (práticas, energia renovável, certificações e pegada)</p>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={ranking} layout="vertical" margin={{ left: 10, right: 20 }}>
+            <BarChart data={ranking} layout="vertical" margin={{ left: estreito ? 0 : 10, right: estreito ? 8 : 20 }}>
               <CartesianGrid horizontal={false} stroke="#eceee8" />
               <XAxis type="number" domain={[0, 100]} fontSize={12} stroke="#8a978d" />
-              <YAxis type="category" dataKey="destino" width={120} fontSize={11} stroke="#8a978d" />
+              <YAxis type="category" dataKey="destino" width={estreito ? 92 : 120} fontSize={estreito ? 10 : 11} stroke="#8a978d" />
               <Tooltip cursor={{ fill: 'rgba(21,117,78,0.06)' }} contentStyle={tooltipStyle} formatter={(v) => [`${v}/100`, 'Índice']} />
               <Bar dataKey="indice_sustentabilidade" radius={[0, 6, 6, 0]} animationDuration={900} isAnimationActive={!animacoesReduzidas}>
                 {ranking.map((r, i) => <Cell key={i} fill={barColor(Number(r.indice_sustentabilidade))} />)}
@@ -100,13 +101,13 @@ const tooltipStyle = {
   fontSize: 12,
 } as const;
 
-function Kpi({ icon, rotulo, valor, sufixo = '', decimais = 0, destaque = false }:
-  { icon: IconName; rotulo: string; valor: number; sufixo?: string; decimais?: number; destaque?: boolean }) {
+function Kpi({ icon, rotulo, valor, sufixo = '', decimais = 0, destaque = false, className = '' }:
+  { icon: IconName; rotulo: string; valor: number; sufixo?: string; decimais?: number; destaque?: boolean; className?: string }) {
   const animado = useCountUp(valor, { decimals: decimais });
 
   if (destaque) {
     return (
-      <Card hover className="p-4 relative overflow-hidden !bg-gradient-to-br !from-forest !to-pine text-white !border-pine">
+      <Card hover className={`p-4 relative overflow-hidden !bg-gradient-to-br !from-forest !to-pine text-white !border-pine ${className}`}>
         <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-sprout/30 blur-2xl" />
         <div className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 text-sprout">
           <Icon name={icon} size={18} />
@@ -120,12 +121,12 @@ function Kpi({ icon, rotulo, valor, sufixo = '', decimais = 0, destaque = false 
   }
 
   return (
-    <Card hover className="p-4 relative overflow-hidden">
+    <Card hover className={`p-4 relative overflow-hidden ${className}`}>
       <div className="absolute -top-8 -right-8 w-20 h-20 rounded-full bg-leaf/15 blur-xl" />
       <div className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-leaf/12 text-forest">
         <Icon name={icon} size={18} />
       </div>
-      <div className="relative font-display text-2xl font-bold text-ink mt-2 tabular-nums">
+      <div className="relative font-display text-xl sm:text-2xl font-bold text-ink mt-2 tabular-nums break-words">
         {animado}<span className="text-sm font-normal text-pine/40">{sufixo}</span>
       </div>
       <div className="relative text-xs text-pine/50">{rotulo}</div>

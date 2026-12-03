@@ -322,7 +322,7 @@ function MapaPlaceholder({
   origem: Place | null; destino: Place | null; distancia: number | null; fonte: 'google' | 'osrm' | 'reta';
 }) {
   return (
-    <div className="w-full rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-5">
+    <div className="w-full rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-4 sm:p-5">
       {/* Prévia do trajeto, alinhada: origem acima, destino abaixo, ligados por uma linha. */}
       <div className="flex items-stretch gap-3">
         <div className="flex flex-col items-center pt-0.5">
@@ -333,11 +333,11 @@ function MapaPlaceholder({
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-wide text-emerald-700/70 font-semibold">Saindo de</p>
-            <p className="text-sm font-semibold text-gray-800 truncate">{origem?.nome ?? '—'}</p>
+            <p className="text-sm font-semibold text-gray-800 line-clamp-2 break-words">{origem?.nome ?? '—'}</p>
           </div>
           <div className="min-w-0 mt-3">
             <p className="text-[11px] uppercase tracking-wide text-emerald-700/70 font-semibold">Indo para</p>
-            <p className="text-sm font-semibold text-gray-800 truncate">{destino?.nome ?? '—'}</p>
+            <p className="text-sm font-semibold text-gray-800 line-clamp-2 break-words">{destino?.nome ?? '—'}</p>
           </div>
         </div>
         {distancia != null && (

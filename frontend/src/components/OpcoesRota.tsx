@@ -141,7 +141,7 @@ export function OpcoesRota({
               {economiaReais > 1 && <> e economiza <strong>{reais(economiaReais)}</strong> em relação ao carro sozinho</>}.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 shrink-0">
+          <div className="grid grid-cols-3 gap-2 md:shrink-0">
             <Resumo rotulo="CO₂" valor={`${fmt(rec.co2_kg, 1)} kg`} />
             <Resumo rotulo="Tempo" valor={duracao(tempo(rec))} />
             <Resumo rotulo="Tokens" valor={`🪙 ${rec.tokens}`} />
@@ -219,10 +219,10 @@ export function OpcoesRota({
                   </div>
 
                   {/* Ações */}
-                  <div className="flex md:flex-col gap-2 md:w-44 shrink-0">
+                  <div className="flex flex-col min-[400px]:flex-row md:flex-col gap-2 md:w-44 shrink-0">
                     {usuario && o.tokens > 0 ? (
                       <button disabled={escolhida || restantes === 0} onClick={() => setConfirmar(o)}
-                        className="flex-1 text-sm font-semibold px-3 py-2 rounded-xl transition bg-amber-500 hover:bg-amber-600 text-white disabled:bg-emerald-50 disabled:text-emerald-700">
+                        className="flex-1 whitespace-nowrap text-sm font-semibold px-3 py-2 rounded-xl transition bg-amber-500 hover:bg-amber-600 text-white disabled:bg-emerald-50 disabled:text-emerald-700">
                         {escolhida ? '✓ Registrada' : restantes === 0 ? 'Limite de hoje' : `Escolher · +${o.tokens} 🪙`}
                       </button>
                     ) : (
@@ -230,13 +230,13 @@ export function OpcoesRota({
                     )}
                     <div className="flex gap-2 flex-1">
                       {podeVer && (
-                        <button onClick={() => onVerNoMapa?.(o.google_modo!)} className="flex-1 text-xs font-medium px-2 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
+                        <button onClick={() => onVerNoMapa?.(o.google_modo!)} className="flex-1 text-xs font-medium px-2 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
                           Ver no mapa
                         </button>
                       )}
                       {o.google_modo && (
                         <a href={linkGoogleMaps(origem, destino, o.google_modo)} target="_blank" rel="noopener noreferrer"
-                          className="flex-1 text-center text-xs font-medium px-2 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
+                          className="flex-1 flex items-center justify-center text-center text-xs font-medium px-2 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
                           Google Maps ↗
                         </a>
                       )}
@@ -263,7 +263,7 @@ export function OpcoesRota({
       {createPortal(
         <AnimatePresence>
           {confirmar && (
-            <motion.div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+            <motion.div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !enviando && setConfirmar(null)}>
               <motion.div initial={{ scale: 0.92 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={(e) => e.stopPropagation()}
                 className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
@@ -298,7 +298,7 @@ export function OpcoesRota({
         <AnimatePresence>
           {toast && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
-              className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-medium ${toast.ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`}>
+              className={`fixed safe-bottom inset-x-4 mx-auto w-fit max-w-md text-center z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-medium ${toast.ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`}>
               {toast.msg}
             </motion.div>
           )}
@@ -311,9 +311,9 @@ export function OpcoesRota({
 
 function Resumo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="bg-white/15 ring-1 ring-white/20 rounded-xl px-3 py-2 text-center min-w-[78px]">
+    <div className="bg-white/15 ring-1 ring-white/20 rounded-xl px-1.5 sm:px-3 py-2 text-center min-w-0 md:min-w-[78px]">
       <p className="text-[10px] uppercase text-white/80">{rotulo}</p>
-      <p className="text-sm font-extrabold whitespace-nowrap">{valor}</p>
+      <p className="text-[13px] sm:text-sm font-extrabold whitespace-nowrap">{valor}</p>
     </div>
   );
 }

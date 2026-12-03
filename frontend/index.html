@@ -2,7 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: ocupa a tela toda no iPhone com notch/ilha; as
+         margens seguras (safe-area) são tratadas no CSS. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Cor da barra do navegador (Chrome Android / Safari iOS 15+). -->
+    <meta name="theme-color" content="#F5F4ED" />
+    <!-- Evita que o iOS transforme números (CO₂, valores) em links de telefone. -->
+    <meta name="format-detection" content="telephone=no" />
+    <!-- "Adicionar à Tela de Início" (iOS/Android) abre como app. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="EcoViagem" />
     <title>EcoViagem · Turismo Sustentável</title>
   </head>
   <body>

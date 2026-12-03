@@ -99,13 +99,13 @@ function Previsoes() {
     <section className="mb-8">
       <div className="flex items-center gap-2.5 mb-1">
         <span className="w-1.5 h-6 rounded-full bg-gradient-to-b from-red-400 to-amber-500" />
-        <h3 className="text-xl font-extrabold text-gray-900">Previsão: lugares que podem desaparecer</h3>
+        <h3 className="text-lg sm:text-xl font-extrabold text-gray-900">Previsão: lugares que podem desaparecer</h3>
       </div>
       <p className="text-sm text-gray-500 mb-4 ml-4">
         Quando cada ecossistema perderia a maior parte das suas funções (saúde abaixo de 25/100) se a poluição seguir assim.
       </p>
 
-      <Card className="p-5">
+      <Card className="p-4 sm:p-5">
         {/* Controles de cenário */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           {CENARIOS.map((c) => (
@@ -122,8 +122,8 @@ function Previsoes() {
           <div className="flex items-center gap-2 ml-auto text-sm text-gray-600 w-full sm:w-auto">
             <span className="shrink-0">Simular poluição:</span>
             <input type="range" min={-100} max={100} step={10} value={livre ?? 0}
-              onChange={(e) => setLivre(Number(e.target.value))} className="accent-emerald-600 flex-1 sm:w-36" aria-label="Variação da poluição" />
-            <span className={`w-12 text-right font-bold tabular-nums ${(livre ?? 0) < 0 ? 'text-emerald-600' : (livre ?? 0) > 0 ? 'text-red-600' : 'text-gray-500'}`}>
+              onChange={(e) => setLivre(Number(e.target.value))} className="accent-emerald-600 flex-1 min-w-0 w-full sm:w-36 sm:flex-none" aria-label="Variação da poluição" />
+            <span className={`w-12 shrink-0 text-right font-bold tabular-nums ${(livre ?? 0) < 0 ? 'text-emerald-600' : (livre ?? 0) > 0 ? 'text-red-600' : 'text-gray-500'}`}>
               {livre == null ? '—' : `${livre > 0 ? '+' : ''}${livre}%`}
             </span>
           </div>
