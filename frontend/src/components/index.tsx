@@ -36,10 +36,10 @@ export function Card({
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-7">
-      <div className="flex items-center gap-3">
-        <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-leaf to-pine" />
-        <h2 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-ink">{title}</h2>
+    <div className="mb-5 md:mb-7">
+      <div className="flex items-start gap-3">
+        <span className="w-1.5 h-7 mt-0.5 md:mt-1 shrink-0 rounded-full bg-gradient-to-b from-leaf to-pine" />
+        <h2 className="font-display text-[22px] leading-tight sm:text-2xl md:text-3xl font-bold tracking-tight text-ink break-words min-w-0">{title}</h2>
       </div>
       {subtitle && <p className="text-pine/60 mt-1.5 ml-[18px] text-sm md:text-[15px]">{subtitle}</p>}
     </div>

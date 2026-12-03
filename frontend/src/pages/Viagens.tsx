@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { AnimatePresence } from '../lib/motion';
 import { api, Viagem, Destino, TipoTransporte } from '../api';
 import { useAuth } from '../context/auth';
 import { PageTitle, Loader, ErroBox, StatusBadge, Page } from '../components';
@@ -45,12 +46,12 @@ export default function Viagens() {
 
   return (
     <Page>
-      <div className="flex justify-between items-center mb-6 gap-3">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3 [&>div]:mb-0">
         <PageTitle title="Minhas Viagens" subtitle="Acompanhe suas viagens e a pegada de carbono de cada uma" />
         <motion.button
           whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
           onClick={() => setAbrirForm(true)}
-          className="inline-flex items-center gap-2 bg-pine hover:bg-pine-600 text-white px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shadow-glow transition"
+          className="self-stretch sm:self-auto justify-center inline-flex items-center gap-2 bg-pine hover:bg-pine-600 text-white px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shadow-glow transition"
         >
           <Icon name="plus" size={16} className="text-sprout" /> Nova viagem
         </motion.button>
@@ -95,9 +96,9 @@ export default function Viagens() {
         <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-3">
           {viagens.map((v) => (
             <motion.div key={v.id_viagem} variants={fadeUp} whileHover={{ x: 3 }}
-              className="bg-white/90 backdrop-blur rounded-2xl border border-ink/[0.07] shadow-soft p-5 flex flex-wrap justify-between items-center gap-3">
-              <div className="flex items-center gap-4 min-w-0">
-                <span className="w-11 h-11 rounded-xl bg-leaf/10 text-forest flex items-center justify-center shrink-0">
+              className="bg-white/90 backdrop-blur rounded-2xl border border-ink/[0.07] shadow-soft p-4 sm:p-5 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:items-center gap-3">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-leaf/10 text-forest flex items-center justify-center shrink-0">
                   <Icon name="map-pin" size={20} />
                 </span>
                 <div className="min-w-0">
@@ -112,7 +113,7 @@ export default function Viagens() {
                   </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="pl-[52px] sm:pl-0 sm:text-right">
                 <p className="font-display text-lg font-bold text-ink tabular-nums">
                   {Number(v.emissao_total_kg ?? 0).toLocaleString('pt-BR')} <span className="text-sm font-normal text-pine/40">kg CO₂</span>
                 </p>
@@ -230,7 +231,7 @@ function NovaViagem({ destinos, tipos, onCriada, onFechar }: { destinos: Destino
         {/* Escolha do destino (cards) */}
         <div>
           <span className="text-sm text-gray-600">Para onde você vai? <span className="text-red-500">*</span></span>
-          <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-2">
             {destinos.map((d) => {
               const sel = String(d.id_destino) === form.id_destino;
               return (

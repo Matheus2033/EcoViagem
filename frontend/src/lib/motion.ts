@@ -1,6 +1,6 @@
 // Variantes de animação reutilizáveis (Framer Motion) e hook de contagem animada.
-import { useEffect, useState } from 'react';
-import { animate, type Variants } from 'framer-motion';
+import { createElement, Fragment, useEffect, useState, type ComponentProps } from 'react';
+import { animate, AnimatePresence as FramerPresence, type Variants } from 'framer-motion';
 
 /**
  * No celular, o que mais pesa NÃO é o blur (já desligado no mobile), e sim o
@@ -18,6 +18,22 @@ export const animacoesReduzidas =
   typeof window.matchMedia === 'function' &&
   (window.matchMedia('(max-width: 768px)').matches ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/**
+ * Substitui o AnimatePresence do Framer Motion em todo o app.
+ *
+ * O AnimatePresence só remove um elemento da tela DEPOIS que a animação de
+ * saída termina. No Safari do iPhone essa animação às vezes nunca "termina":
+ * o fundo escuro do menu lateral (ou de um modal) ficava invisível mas ainda
+ * cobrindo a tela inteira, e nenhum toque funcionava até recarregar a página.
+ *
+ * No celular, então, não esperamos a saída: o que fecha some na hora (a
+ * animação de ENTRADA continua). No desktop, comportamento original.
+ */
+export function AnimatePresence(props: ComponentProps<typeof FramerPresence>) {
+  if (animacoesReduzidas) return createElement(Fragment, null, props.children);
+  return createElement(FramerPresence, props);
+}
 
 /** Entrada suave de baixo para cima (desktop); instantânea no mobile. */
 export const fadeUp: Variants = animacoesReduzidas
@@ -58,6 +74,30 @@ export const hoverPop = {
   whileHover: { y: -4, transition: { type: 'spring' as const, stiffness: 300, damping: 20 } },
   whileTap: { scale: 0.98 },
 };
+
+/**
+ * true em telas de celular (< 640px). Acompanha a rotação do aparelho.
+ * Útil para ajustar gráficos (recharts), que não leem classes do Tailwind.
+ */
+export function useTelaEstreita(max = 639) {
+  const consulta = `(max-width: ${max}px)`;
+  const ler = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches;
+  const [estreita, setEstreita] = useState(ler);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(consulta);
+    const onChange = () => setEstreita(mq.matches);
+    onChange();
+    // Safari < 14 só tem addListener.
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, [consulta]);
+  return estreita;
+}
 
 /**
  * Anima um número de 0 até `target` (desktop). No mobile mostra o valor final

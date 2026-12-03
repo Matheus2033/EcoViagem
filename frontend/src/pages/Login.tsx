@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { AnimatePresence } from '../lib/motion';
 import { api } from '../api';
 import { useAuth } from '../context/auth';
 import { ErroBox } from '../components';

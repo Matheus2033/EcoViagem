@@ -33,24 +33,26 @@ export default function Destinos() {
       <PageTitle title="Destinos" subtitle="Explore destinos ordenados pelo índice de sustentabilidade" />
 
       <motion.div variants={fadeUp} className="flex flex-wrap gap-2 mb-6">
-        <form onSubmit={(e) => { e.preventDefault(); carregar(); }} className="flex gap-2">
-          <div className="relative">
+        <form onSubmit={(e) => { e.preventDefault(); carregar(); }} className="flex gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 min-w-0">
             <Icon name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-pine/40" />
             <input
+              type="search"
+              enterKeyHint="search"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar destino..."
-              className="border border-ink/[0.08] rounded-xl pl-9 pr-3.5 py-2 text-sm bg-white/80 focus:ring-2 focus:ring-forest/40 focus:border-forest outline-none transition"
+              className="w-full border border-ink/[0.08] rounded-xl pl-9 pr-3.5 py-2 text-sm bg-white/80 focus:ring-2 focus:ring-forest/40 focus:border-forest outline-none transition"
             />
           </div>
-          <motion.button whileTap={{ scale: 0.96 }} className="bg-pine hover:bg-pine-600 text-white px-4 rounded-xl text-sm font-medium transition shadow-glow">
+          <motion.button whileTap={{ scale: 0.96 }} className="shrink-0 bg-pine hover:bg-pine-600 text-white px-4 rounded-xl text-sm font-medium transition shadow-glow">
             Buscar
           </motion.button>
         </form>
         <select
           value={categoria}
           onChange={(e) => setCategoria(e.target.value)}
-          className="border border-ink/[0.08] rounded-xl px-3 py-2 text-sm bg-white/80 outline-none focus:ring-2 focus:ring-forest/40 text-ink/80"
+          className="w-full sm:w-auto border border-ink/[0.08] rounded-xl px-3 py-2 text-sm bg-white/80 outline-none focus:ring-2 focus:ring-forest/40 text-ink/80"
         >
           <option value="">Todas as categorias</option>
           {categorias.map((c) => <option key={c} value={c}>{c}</option>)}

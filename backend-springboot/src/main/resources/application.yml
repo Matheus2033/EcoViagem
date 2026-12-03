@@ -23,6 +23,12 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      # Sem estes limites o JavaMail espera "para sempre" quando o SMTP está
+      # bloqueado (ex.: Railway bloqueia SMTP nos planos Free/Hobby) e o
+      # login/cadastro trava. Com eles, em ~5 s cai no modo demonstração.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 # Liga o envio real de e-mail (true) ou mantém o modo demonstração (false).
 app:
