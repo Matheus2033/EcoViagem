@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense, Component, type ComponentType, type ReactNode } from 'react';
+import { animacoesReduzidas } from './lib/motion';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { api } from './api';
@@ -8,18 +9,71 @@ import Login from './pages/Login';
 import { Logo } from './components/Logo';
 import { Icon, type IconName } from './components/icons';
 
+/**
+ * Carrega uma tela sob demanda tentando de novo se o download falhar (rede do
+ * celular oscilando, ou um deploy novo trocou os arquivos). Se ainda assim não
+ * vier, recarrega a página UMA vez — melhor que deixar a tela em branco.
+ */
+function lazyComRetry<T extends ComponentType<any>>(importar: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        const mod = await importar();
+        try { sessionStorage.removeItem('ecoviagem_recarregou'); } catch { /* ignore */ }
+        return mod;
+      } catch (e) {
+        if (tentativa < 2) { await new Promise((r) => setTimeout(r, 600 * (tentativa + 1))); continue; }
+        let jaRecarregou = false;
+        try { jaRecarregou = sessionStorage.getItem('ecoviagem_recarregou') === '1'; } catch { /* ignore */ }
+        if (!jaRecarregou) {
+          try { sessionStorage.setItem('ecoviagem_recarregou', '1'); } catch { /* ignore */ }
+          window.location.reload();
+          return new Promise<{ default: T }>(() => { /* aguarda o reload */ });
+        }
+        throw e;
+      }
+    }
+  });
+}
+
 // Telas carregadas sob demanda (code-splitting): cada uma vira um "pedaço"
 // separado, baixado só quando o usuário abre aquela rota. Deixa o primeiro
 // carregamento bem mais leve — importante no celular.
-const Inicio = lazy(() => import('./pages/Inicio'));
-const Resultados = lazy(() => import('./pages/Resultados'));
-const Impacto = lazy(() => import('./pages/Impacto'));
-const EcoTokens = lazy(() => import('./pages/EcoTokens'));
-const Destinos = lazy(() => import('./pages/Destinos'));
-const DestinoDetalhe = lazy(() => import('./pages/DestinoDetalhe'));
-const Viagens = lazy(() => import('./pages/Viagens'));
-const Mobilidade = lazy(() => import('./pages/Mobilidade'));
-const Rotas = lazy(() => import('./pages/Rotas'));
+const Inicio = lazyComRetry(() => import('./pages/Inicio'));
+const Resultados = lazyComRetry(() => import('./pages/Resultados'));
+const Impacto = lazyComRetry(() => import('./pages/Impacto'));
+const EcoTokens = lazyComRetry(() => import('./pages/EcoTokens'));
+const Destinos = lazyComRetry(() => import('./pages/Destinos'));
+const DestinoDetalhe = lazyComRetry(() => import('./pages/DestinoDetalhe'));
+const Viagens = lazyComRetry(() => import('./pages/Viagens'));
+const Mobilidade = lazyComRetry(() => import('./pages/Mobilidade'));
+const Rotas = lazyComRetry(() => import('./pages/Rotas'));
+
+/**
+ * Se uma tela quebrar ao renderizar (ex.: dado inesperado da API), mostra um
+ * aviso com "Tentar de novo" no lugar da tela inteira em branco. O menu continua
+ * funcionando e, ao trocar de tela, o erro é esquecido (key = rota).
+ */
+class LimiteDeErro extends Component<{ children: ReactNode }, { erro: boolean }> {
+  state = { erro: false };
+  static getDerivedStateFromError() { return { erro: true }; }
+  componentDidCatch(e: unknown) { console.error('Erro ao exibir a tela:', e); }
+  render() {
+    if (!this.state.erro) return this.props.children;
+    return (
+      <div className="max-w-md mx-auto text-center py-16">
+        <p className="font-display text-lg font-semibold text-ink">Não foi possível abrir esta tela</p>
+        <p className="text-sm text-pine/60 mt-1">Verifique a internet e tente de novo.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="mt-5 bg-pine hover:bg-pine-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-glow transition"
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+}
 
 const navItens: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Recomendações', icon: 'sparkles' },
@@ -268,6 +322,25 @@ function NotificacoesMenu() {
   );
 }
 
+function RotasApp({ loc }: { loc: ReturnType<typeof useLocation> }) {
+  return (
+    <LimiteDeErro key={loc.pathname}>
+    <Routes location={loc}>
+      <Route path="/" element={<Inicio />} />
+      <Route path="/resultados" element={<Resultados />} />
+      <Route path="/impacto" element={<Impacto />} />
+      <Route path="/eco-tokens" element={<EcoTokens />} />
+      <Route path="/destinos" element={<Destinos />} />
+      <Route path="/destinos/:id" element={<DestinoDetalhe />} />
+      <Route path="/rotas" element={<Rotas />} />
+      <Route path="/mobilidade" element={<Mobilidade />} />
+      <Route path="/viagens" element={<Viagens />} />
+      <Route path="*" element={<Navigate to="/" />} />
+    </Routes>
+    </LimiteDeErro>
+  );
+}
+
 /** Placeholder leve enquanto o "pedaço" da tela baixa. */
 function RouteFallback() {
   return (
@@ -373,20 +446,17 @@ function Shell() {
         {/* Conteúdo */}
         <main className="p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-8 lg:p-10 w-full max-w-6xl mx-auto">
           <Suspense fallback={<RouteFallback />}>
-            <AnimatePresence mode="wait">
-              <Routes location={loc} key={loc.pathname}>
-                <Route path="/" element={<Inicio />} />
-                <Route path="/resultados" element={<Resultados />} />
-                <Route path="/impacto" element={<Impacto />} />
-                <Route path="/eco-tokens" element={<EcoTokens />} />
-                <Route path="/destinos" element={<Destinos />} />
-                <Route path="/destinos/:id" element={<DestinoDetalhe />} />
-                <Route path="/rotas" element={<Rotas />} />
-                <Route path="/mobilidade" element={<Mobilidade />} />
-                <Route path="/viagens" element={<Viagens />} />
-                <Route path="*" element={<Navigate to="/" />} />
-              </Routes>
-            </AnimatePresence>
+            {animacoesReduzidas ? (
+              // Celular: troca de tela imediata. Com AnimatePresence mode="wait",
+              // a tela nova só entra quando a saída da anterior "termina" — e no
+              // Safari do iPhone isso às vezes nunca acontecia, deixando a tela
+              // presa até recarregar.
+              <RotasApp loc={loc} />
+            ) : (
+              <AnimatePresence mode="wait">
+                <RotasApp loc={loc} key={loc.pathname} />
+              </AnimatePresence>
+            )}
           </Suspense>
         </main>
       </div>
