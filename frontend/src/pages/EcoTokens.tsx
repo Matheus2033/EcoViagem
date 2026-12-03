@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { AnimatePresence } from '../lib/motion';
 import { api } from '../api';
 import type { AcaoSustentavel, Recompensa, Resgate } from '../types';
 import { Card, PageTitle, Loader, ErroBox, Page } from '../components';

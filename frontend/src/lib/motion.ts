@@ -1,6 +1,6 @@
 // Variantes de animação reutilizáveis (Framer Motion) e hook de contagem animada.
-import { useEffect, useState } from 'react';
-import { animate, type Variants } from 'framer-motion';
+import { createElement, Fragment, useEffect, useState, type ComponentProps } from 'react';
+import { animate, AnimatePresence as FramerPresence, type Variants } from 'framer-motion';
 
 /**
  * No celular, o que mais pesa NÃO é o blur (já desligado no mobile), e sim o
@@ -18,6 +18,22 @@ export const animacoesReduzidas =
   typeof window.matchMedia === 'function' &&
   (window.matchMedia('(max-width: 768px)').matches ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/**
+ * Substitui o AnimatePresence do Framer Motion em todo o app.
+ *
+ * O AnimatePresence só remove um elemento da tela DEPOIS que a animação de
+ * saída termina. No Safari do iPhone essa animação às vezes nunca "termina":
+ * o fundo escuro do menu lateral (ou de um modal) ficava invisível mas ainda
+ * cobrindo a tela inteira, e nenhum toque funcionava até recarregar a página.
+ *
+ * No celular, então, não esperamos a saída: o que fecha some na hora (a
+ * animação de ENTRADA continua). No desktop, comportamento original.
+ */
+export function AnimatePresence(props: ComponentProps<typeof FramerPresence>) {
+  if (animacoesReduzidas) return createElement(Fragment, null, props.children);
+  return createElement(FramerPresence, props);
+}
 
 /** Entrada suave de baixo para cima (desktop); instantânea no mobile. */
 export const fadeUp: Variants = animacoesReduzidas

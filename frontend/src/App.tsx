@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense, Component, type ComponentType, type ReactNode } from 'react';
-import { animacoesReduzidas } from './lib/motion';
+import { animacoesReduzidas, AnimatePresence } from './lib/motion';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { api } from './api';
 import type { RegistroAcao, Resgate, Viagem } from './types';
 import { AuthProvider, useAuth } from './context/auth';

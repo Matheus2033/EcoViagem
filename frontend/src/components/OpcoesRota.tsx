@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { AnimatePresence } from '../lib/motion';
 import { api } from '../api';
 import type { OpcaoRota, OpcoesRota as Opcoes, TagRota } from '../types';
 import { useAuth } from '../context/auth';

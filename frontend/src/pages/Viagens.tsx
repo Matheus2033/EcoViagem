@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { AnimatePresence } from '../lib/motion';
 import { api, Viagem, Destino, TipoTransporte } from '../api';
 import { useAuth } from '../context/auth';
 import { PageTitle, Loader, ErroBox, StatusBadge, Page } from '../components';
